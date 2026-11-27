@@ -8,5 +8,4 @@ public class RequestlabApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(RequestlabApplication.class, args);
 	}
-
 }
