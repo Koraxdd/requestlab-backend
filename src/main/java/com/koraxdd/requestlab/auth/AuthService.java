@@ -5,6 +5,7 @@ import com.koraxdd.requestlab.auth.dto.LoginResult;
 import com.koraxdd.requestlab.auth.dto.RegisterRequest;
 import com.koraxdd.requestlab.common.exception.ResourceConflictException;
 import com.koraxdd.requestlab.security.JwtService;
+import com.koraxdd.requestlab.security.RefreshTokenService;
 import com.koraxdd.requestlab.user.CustomUserDetails;
 import com.koraxdd.requestlab.user.User;
 import com.koraxdd.requestlab.user.UserRepository;
@@ -23,13 +24,15 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final RefreshTokenService refreshTokenService;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-                       AuthenticationManager authenticationManager) {
+                       AuthenticationManager authenticationManager, RefreshTokenService refreshTokenService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
+        this.refreshTokenService = refreshTokenService;
     }
 
     @Transactional
@@ -56,7 +59,8 @@ public class AuthService {
         User user = customUserDetails.getUser();
 
         String accessToken = jwtService.generateToken(user);
+        String refreshToken = refreshTokenService.createRefreshToken(user);
 
-        return new LoginResult(accessToken);
+        return new LoginResult(accessToken, refreshToken);
     }
 }
