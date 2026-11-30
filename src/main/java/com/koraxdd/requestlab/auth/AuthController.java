@@ -1,5 +1,8 @@
 package com.koraxdd.requestlab.auth;
 
+import com.koraxdd.requestlab.auth.dto.JwtResponse;
+import com.koraxdd.requestlab.auth.dto.LoginRequest;
+import com.koraxdd.requestlab.auth.dto.LoginResult;
 import com.koraxdd.requestlab.auth.dto.RegisterRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -22,5 +25,13 @@ public class AuthController {
     public ResponseEntity<String> register(@Valid @RequestBody RegisterRequest registerRequest) {
         authService.register(registerRequest);
         return ResponseEntity.status(HttpStatus.CREATED).body("Account created");
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<JwtResponse> login(@Valid @RequestBody LoginRequest loginRequest) {
+        LoginResult result = authService.login(loginRequest);
+        JwtResponse response = new JwtResponse(result.accessToken());
+
+        return ResponseEntity.ok(response);
     }
 }

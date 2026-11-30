@@ -1,8 +1,7 @@
-POST http://localhost:8080/api/v1/auth/register
+POST http://localhost:8080/api/v1/auth/login
 Content-Type: application/json
 
 {
-  "name": "Bob",
-  "email": "test@test.com",
+  "email": "test@d.com",
   "password": "password123"
 }

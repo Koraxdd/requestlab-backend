@@ -1,10 +1,16 @@
 package com.koraxdd.requestlab.auth;
 
+import com.koraxdd.requestlab.auth.dto.LoginRequest;
+import com.koraxdd.requestlab.auth.dto.LoginResult;
 import com.koraxdd.requestlab.auth.dto.RegisterRequest;
 import com.koraxdd.requestlab.common.exception.ResourceConflictException;
+import com.koraxdd.requestlab.user.CustomUserDetails;
 import com.koraxdd.requestlab.user.User;
 import com.koraxdd.requestlab.user.UserRepository;
 import jakarta.transaction.Transactional;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -14,10 +20,15 @@ import java.util.Locale;
 public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+    private final AuthenticationManager authenticationManager;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
+                       AuthenticationManager authenticationManager) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+        this.authenticationManager = authenticationManager;
     }
 
     @Transactional
@@ -31,5 +42,20 @@ public class AuthService {
         String passwordHash = passwordEncoder.encode(registerRequest.password());
 
         userRepository.save(new User(name, email, passwordHash));
+    }
+
+    public LoginResult login(LoginRequest loginRequest) {
+        UsernamePasswordAuthenticationToken unauthenticatedToken = UsernamePasswordAuthenticationToken.unauthenticated(
+                loginRequest.email(),
+                loginRequest.password()
+        );
+        Authentication authentication = authenticationManager.authenticate(unauthenticatedToken);
+
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        User user = customUserDetails.getUser();
+
+        String accessToken = jwtService.generateToken(user);
+
+        return new LoginResult(accessToken);
     }
 }
