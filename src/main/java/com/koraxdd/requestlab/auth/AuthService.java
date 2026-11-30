@@ -9,12 +9,12 @@ import com.koraxdd.requestlab.security.RefreshTokenService;
 import com.koraxdd.requestlab.user.CustomUserDetails;
 import com.koraxdd.requestlab.user.User;
 import com.koraxdd.requestlab.user.UserRepository;
-import jakarta.transaction.Transactional;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 
