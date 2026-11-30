@@ -5,6 +5,7 @@ target/
 !**/src/test/**/target/
 
 .env
+request.http
 
 ### STS ###
 .apt_generated
