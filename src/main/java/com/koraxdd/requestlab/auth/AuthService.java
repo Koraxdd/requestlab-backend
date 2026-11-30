@@ -4,6 +4,7 @@ import com.koraxdd.requestlab.auth.dto.LoginRequest;
 import com.koraxdd.requestlab.auth.dto.LoginResult;
 import com.koraxdd.requestlab.auth.dto.RegisterRequest;
 import com.koraxdd.requestlab.common.exception.ResourceConflictException;
+import com.koraxdd.requestlab.security.JwtService;
 import com.koraxdd.requestlab.user.CustomUserDetails;
 import com.koraxdd.requestlab.user.User;
 import com.koraxdd.requestlab.user.UserRepository;

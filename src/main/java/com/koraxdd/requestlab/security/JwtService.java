@@ -1,4 +1,4 @@
-package com.koraxdd.requestlab.auth;
+package com.koraxdd.requestlab.security;
 
 import com.koraxdd.requestlab.user.User;
 import io.jsonwebtoken.Claims;
