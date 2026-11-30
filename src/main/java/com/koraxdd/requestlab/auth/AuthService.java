@@ -37,12 +37,12 @@ public class AuthService {
 
     @Transactional
     public void register(RegisterRequest registerRequest) {
-        userRepository.findByEmail(registerRequest.email()).ifPresent(user -> {
+        String email = registerRequest.email().trim().toLowerCase(Locale.ROOT);
+        userRepository.findByEmail(email).ifPresent(user -> {
             throw new ResourceConflictException("Email already taken");
         });
 
         String name = registerRequest.name().trim();
-        String email = registerRequest.email().trim().toLowerCase(Locale.ROOT);
         String passwordHash = passwordEncoder.encode(registerRequest.password());
 
         userRepository.save(new User(name, email, passwordHash));
