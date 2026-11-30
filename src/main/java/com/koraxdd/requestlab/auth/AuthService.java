@@ -63,4 +63,13 @@ public class AuthService {
 
         return new LoginResult(accessToken, refreshToken);
     }
+
+    @Transactional
+    public void logout(String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return;
+        }
+
+        refreshTokenService.revokeIfActive(refreshToken);
+    }
 }

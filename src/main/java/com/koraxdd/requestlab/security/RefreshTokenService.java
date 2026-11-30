@@ -47,4 +47,15 @@ public class RefreshTokenService {
 
         return token;
     }
+
+    public void revokeRefreshToken(RefreshToken refreshToken) {
+        refreshToken.revoke();
+        refreshTokenRepository.save(refreshToken);
+    }
+
+    public void revokeIfActive(String token) {
+        String tokenHash = hashToken(token);
+        refreshTokenRepository.findByTokenHash(tokenHash).filter(refreshToken -> !refreshToken.isRevoked())
+                .ifPresent(this::revokeRefreshToken);
+    }
 }
