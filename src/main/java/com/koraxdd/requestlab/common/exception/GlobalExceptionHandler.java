@@ -41,9 +41,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
-    @ExceptionHandler(ResourceConflictException.class)
-    public ResponseEntity<ApiErrorResponse> handleConflict(ResourceConflictException e) {
-        ApiErrorResponse response = new ApiErrorResponse(HttpStatus.CONFLICT.value(), e.getMessage());
+    @ExceptionHandler(EmailAlreadyTakenException.class)
+    public ResponseEntity<ValidationErrorResponse> handleConflict(EmailAlreadyTakenException e) {
+        ValidationErrorResponse response = new ValidationErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                e.getMessage(),
+                Map.of("email", e.getMessage())
+        );
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }

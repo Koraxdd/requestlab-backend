@@ -4,7 +4,7 @@ import com.koraxdd.requestlab.auth.dto.LoginRequest;
 import com.koraxdd.requestlab.auth.dto.LoginResult;
 import com.koraxdd.requestlab.auth.dto.RefreshResult;
 import com.koraxdd.requestlab.auth.dto.RegisterRequest;
-import com.koraxdd.requestlab.common.exception.ResourceConflictException;
+import com.koraxdd.requestlab.common.exception.EmailAlreadyTakenException;
 import com.koraxdd.requestlab.security.JwtService;
 import com.koraxdd.requestlab.security.RefreshToken;
 import com.koraxdd.requestlab.security.RefreshTokenService;
@@ -41,7 +41,7 @@ public class AuthService {
     public void register(RegisterRequest registerRequest) {
         String email = registerRequest.email().trim().toLowerCase(Locale.ROOT);
         userRepository.findByEmail(email).ifPresent(user -> {
-            throw new ResourceConflictException("Email already taken");
+            throw new EmailAlreadyTakenException("Email already taken");
         });
 
         String name = registerRequest.name().trim();
