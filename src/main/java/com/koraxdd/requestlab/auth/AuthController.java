@@ -1,15 +1,13 @@
 package com.koraxdd.requestlab.auth;
 
-import com.koraxdd.requestlab.auth.dto.JwtResponse;
-import com.koraxdd.requestlab.auth.dto.LoginRequest;
-import com.koraxdd.requestlab.auth.dto.LoginResult;
-import com.koraxdd.requestlab.auth.dto.RegisterRequest;
+import com.koraxdd.requestlab.auth.dto.*;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 
@@ -57,5 +55,26 @@ public class AuthController {
                 .build();
 
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, deleteCookie.toString()).build();
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<JwtResponse> refresh(
+            @CookieValue(name = "refreshToken", required = false) String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "No valid refresh token");
+        }
+
+        RefreshResult result = authService.refreshAccessToken(refreshToken);
+        JwtResponse response = new JwtResponse(result.accessToken());
+
+        ResponseCookie refreshCookie = ResponseCookie.from("refreshToken", result.refreshToken())
+                .httpOnly(true)
+                .secure(true)
+                .sameSite("None")
+                .path("/api/v1/auth")
+                .maxAge(Duration.ofDays(14))
+                .build();
+
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, refreshCookie.toString()).body(response);
     }
 }

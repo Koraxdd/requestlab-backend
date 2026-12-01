@@ -1,7 +1,9 @@
 package com.koraxdd.requestlab.security;
 
 import com.koraxdd.requestlab.user.User;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -46,6 +48,22 @@ public class RefreshTokenService {
         refreshTokenRepository.save(refreshToken);
 
         return token;
+    }
+
+    public RefreshToken verifyRefreshToken(String token) {
+        String tokenHash = hashToken(token);
+        RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(tokenHash)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "No valid refresh token"));
+
+        if (refreshToken.isRevoked()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token has been revoked");
+        }
+
+        if (!Instant.now().isBefore(refreshToken.getExpiresAt())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token has expired");
+        }
+
+        return refreshToken;
     }
 
     public void revokeRefreshToken(RefreshToken refreshToken) {

@@ -2,9 +2,11 @@ package com.koraxdd.requestlab.auth;
 
 import com.koraxdd.requestlab.auth.dto.LoginRequest;
 import com.koraxdd.requestlab.auth.dto.LoginResult;
+import com.koraxdd.requestlab.auth.dto.RefreshResult;
 import com.koraxdd.requestlab.auth.dto.RegisterRequest;
 import com.koraxdd.requestlab.common.exception.ResourceConflictException;
 import com.koraxdd.requestlab.security.JwtService;
+import com.koraxdd.requestlab.security.RefreshToken;
 import com.koraxdd.requestlab.security.RefreshTokenService;
 import com.koraxdd.requestlab.user.CustomUserDetails;
 import com.koraxdd.requestlab.user.User;
@@ -71,5 +73,17 @@ public class AuthService {
         }
 
         refreshTokenService.revokeIfActive(refreshToken);
+    }
+
+    @Transactional
+    public RefreshResult refreshAccessToken(String token) {
+        RefreshToken refreshToken = refreshTokenService.verifyRefreshToken(token);
+        refreshTokenService.revokeRefreshToken(refreshToken);
+
+        User user = refreshToken.getUser();
+        String accessToken = jwtService.generateToken(user);
+        String newRefreshToken = refreshTokenService.createRefreshToken(user);
+
+        return new RefreshResult(accessToken, newRefreshToken);
     }
 }
