@@ -34,8 +34,8 @@ public class AuthController {
         ResponseCookie refreshCookie = ResponseCookie.from("refreshToken", result.refreshToken())
                 .httpOnly(true)
                 .secure(true)
-                .sameSite("None")
-                .path("/api/v1/auth")
+                .sameSite("Lax")
+                .path("/")
                 .maxAge(Duration.ofDays(14))
                 .build();
 
@@ -49,8 +49,8 @@ public class AuthController {
         ResponseCookie deleteCookie = ResponseCookie.from("refreshToken", "")
                 .httpOnly(true)
                 .secure(true)
-                .sameSite("None")
-                .path("/api/v1/auth")
+                .sameSite("Lax")
+                .path("/")
                 .maxAge(0)
                 .build();
 
@@ -70,8 +70,8 @@ public class AuthController {
         ResponseCookie refreshCookie = ResponseCookie.from("refreshToken", result.refreshToken())
                 .httpOnly(true)
                 .secure(true)
-                .sameSite("None")
-                .path("/api/v1/auth")
+                .sameSite("Lax")
+                .path("/")
                 .maxAge(Duration.ofDays(14))
                 .build();
 
