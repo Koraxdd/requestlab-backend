@@ -58,4 +58,8 @@ public class RefreshToken {
     public User getUser() {
         return user;
     }
+
+    public String getTokenHash() {
+        return tokenHash;
+    }
 }
