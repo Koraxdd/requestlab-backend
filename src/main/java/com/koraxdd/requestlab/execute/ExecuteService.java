@@ -39,6 +39,8 @@ public class ExecuteService {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RequestExecutionException(HttpStatus.SERVICE_UNAVAILABLE, "Request execution was interrupted");
+        } catch (IllegalArgumentException e) {
+            throw new RequestExecutionException(HttpStatus.BAD_REQUEST, "Invalid request: " + e.getMessage());
         }
     }
 
