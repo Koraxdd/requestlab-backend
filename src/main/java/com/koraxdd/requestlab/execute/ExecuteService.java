@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
@@ -34,6 +35,8 @@ public class ExecuteService {
             long durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
 
             return mapToResponse(response, durationMs);
+        } catch (HttpTimeoutException e) {
+            throw new RequestExecutionException(HttpStatus.BAD_GATEWAY, "Request timed out");
         } catch (IOException e) {
             throw new RequestExecutionException(HttpStatus.BAD_GATEWAY, "Failed to connect to " + executeRequest.url());
         } catch (InterruptedException e) {

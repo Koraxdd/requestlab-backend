@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 
 import java.net.URI;
 import java.net.http.HttpRequest;
+import java.time.Duration;
 
 @Component
 public class RequestBuilder {
@@ -18,7 +19,8 @@ public class RequestBuilder {
                 .method(
                         executeRequest.method().toString(),
                         bodyPublisher
-                );
+                )
+                .timeout(Duration.ofSeconds(30));
 
         if (executeRequest.headers() != null) {
             executeRequest.headers().forEach((key, values) -> {
