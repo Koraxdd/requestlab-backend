@@ -9,10 +9,10 @@ import java.util.List;
 import java.util.Map;
 
 public record ExecuteRequest(
-        @NotNull
+        @NotNull(message = "Method is required")
         RequestMethod method,
 
-        @NotBlank
+        @NotBlank(message = "Url is required")
         @Size(max = 2048)
         String url,
 
