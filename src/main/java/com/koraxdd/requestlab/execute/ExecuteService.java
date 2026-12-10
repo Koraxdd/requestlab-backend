@@ -12,7 +12,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 @Service
 public class ExecuteService {
@@ -48,9 +51,13 @@ public class ExecuteService {
     }
 
     private ExecuteResponse mapToResponse(HttpResponse<String> response, long durationMs) {
+        Map<String, List<String>> headers = response.headers().map().entrySet().stream()
+                .filter(entry -> !entry.getKey().startsWith(":"))
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+
         return new ExecuteResponse(
                 response.statusCode(),
-                response.headers().map(),
+                headers,
                 response.body(),
                 durationMs
         );
