@@ -45,7 +45,7 @@ public class ExecuteService {
 
             return mapToResponse(response, durationMs);
         } catch (HttpTimeoutException e) {
-            throw new RequestExecutionException(HttpStatus.BAD_GATEWAY, "Request timed out");
+            throw new RequestExecutionException(HttpStatus.GATEWAY_TIMEOUT, "Request timed out");
         } catch (IOException e) {
             throw new RequestExecutionException(HttpStatus.BAD_GATEWAY, "Failed to connect to " + executeRequest.url());
         } catch (InterruptedException e) {
