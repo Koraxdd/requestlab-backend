@@ -91,4 +91,21 @@ public class ExecuteIntegrationTest {
             server.stop(0);
         }
     }
+
+    @Test
+    void execute_invalidUrl_returns400() throws Exception {
+        User user = userRepository.save(new User("Test", "test@test.com", passwordEncoder.encode("password123")));
+        String token = jwtService.generateToken(user);
+
+        String body = """
+                {"method":"GET","url":"fakeurl"}
+                """;
+
+        mockMvc.perform(post("/api/v1/execute")
+                                .header("Authorization", "Bearer " + token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
 }
