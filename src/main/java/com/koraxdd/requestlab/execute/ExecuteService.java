@@ -21,16 +21,22 @@ import java.util.stream.Collectors;
 public class ExecuteService {
     private final RequestBuilder requestBuilder;
     private final HttpClient httpClient;
+    private final UrlValidator urlValidator;
 
-    public ExecuteService(RequestBuilder requestBuilder) {
+    public ExecuteService(RequestBuilder requestBuilder, UrlValidator urlValidator) {
         this.requestBuilder = requestBuilder;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .build();
+        this.urlValidator = urlValidator;
     }
 
     public ExecuteResponse execute(ExecuteRequest executeRequest) {
         try {
+            if (!urlValidator.validate(executeRequest.url())) {
+                throw new RequestExecutionException(HttpStatus.BAD_REQUEST, "This address is restricted");
+            }
+
             HttpRequest request = requestBuilder.buildHttpRequest(executeRequest);
 
             long start = System.nanoTime();
@@ -39,7 +45,7 @@ public class ExecuteService {
 
             return mapToResponse(response, durationMs);
         } catch (HttpTimeoutException e) {
-            throw new RequestExecutionException(HttpStatus.BAD_GATEWAY, "Request timed out");
+            throw new RequestExecutionException(HttpStatus.GATEWAY_TIMEOUT, "Request timed out");
         } catch (IOException e) {
             throw new RequestExecutionException(HttpStatus.BAD_GATEWAY, "Failed to connect to " + executeRequest.url());
         } catch (InterruptedException e) {
