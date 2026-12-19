@@ -22,8 +22,13 @@ public class RequestCollectionService {
         this.userRepository = userRepository;
     }
 
-    public List<RequestCollection> getCollections(UUID userId) {
-        return requestCollectionRepository.findAllByUserId(userId);
+    public List<CollectionResponse> getCollections(UUID userId) {
+        return requestCollectionRepository.findAllByUserId(userId).stream()
+                .map(collection -> new CollectionResponse(
+                        collection.getId(),
+                        collection.getName()
+                ))
+                .toList();
     }
 
     public CollectionResponse createCollection(CollectionRequest collectionRequest, UUID userId) {

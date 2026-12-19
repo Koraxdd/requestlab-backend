@@ -21,9 +21,9 @@ public class RequestCollectionController {
     }
 
     @GetMapping
-    public ResponseEntity<List<RequestCollection>> getCollections(Authentication authentication) {
+    public ResponseEntity<List<CollectionResponse>> getCollections(Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
-        List<RequestCollection> collections = requestCollectionService.getCollections(userId);
+        List<CollectionResponse> collections = requestCollectionService.getCollections(userId);
 
         return ResponseEntity.ok(collections);
     }
