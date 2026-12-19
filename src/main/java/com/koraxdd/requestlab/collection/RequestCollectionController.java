@@ -32,8 +32,18 @@ public class RequestCollectionController {
     public ResponseEntity<CollectionResponse> createCollection(@Valid @RequestBody CollectionRequest collectionRequest,
                                                                Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
-        CollectionResponse response = requestCollectionService.createCollection(collectionRequest, userId);
+        CollectionResponse collection = requestCollectionService.createCollection(collectionRequest, userId);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(collection);
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<?> renameCollection(@PathVariable UUID id,
+                                              @Valid @RequestBody CollectionRequest collectionRequest,
+                                              Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+        CollectionResponse collection = requestCollectionService.renameCollection(id, collectionRequest, userId);
+
+        return ResponseEntity.ok(collection);
     }
 }

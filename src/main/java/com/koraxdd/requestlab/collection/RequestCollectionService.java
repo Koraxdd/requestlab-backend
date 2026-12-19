@@ -2,10 +2,12 @@ package com.koraxdd.requestlab.collection;
 
 import com.koraxdd.requestlab.collection.dto.CollectionRequest;
 import com.koraxdd.requestlab.collection.dto.CollectionResponse;
+import com.koraxdd.requestlab.common.exception.RequestExecutionException;
 import com.koraxdd.requestlab.user.User;
 import com.koraxdd.requestlab.user.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -33,12 +35,22 @@ public class RequestCollectionService {
 
     public CollectionResponse createCollection(CollectionRequest collectionRequest, UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "User not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
         RequestCollection collection = requestCollectionRepository.save(new RequestCollection(
                 user,
                 collectionRequest.name()
         ));
+
+        return new CollectionResponse(collection.getId(), collection.getName());
+    }
+
+    @Transactional
+    public CollectionResponse renameCollection(UUID collectionId, CollectionRequest collectionRequest, UUID userId) {
+        RequestCollection collection = requestCollectionRepository.findByIdAndUserId(collectionId, userId)
+                .orElseThrow(() -> new RequestExecutionException(HttpStatus.NOT_FOUND, "Collection not found"));
+
+        collection.setName(collectionRequest.name());
 
         return new CollectionResponse(collection.getId(), collection.getName());
     }
