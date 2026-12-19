@@ -1,6 +1,12 @@
 package com.koraxdd.requestlab.collection;
 
+import com.koraxdd.requestlab.collection.dto.CollectionRequest;
+import com.koraxdd.requestlab.collection.dto.CollectionResponse;
+import com.koraxdd.requestlab.user.User;
+import com.koraxdd.requestlab.user.UserRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
@@ -8,12 +14,27 @@ import java.util.UUID;
 @Service
 public class RequestCollectionService {
     private final RequestCollectionRepository requestCollectionRepository;
+    private final UserRepository userRepository;
 
-    public RequestCollectionService(RequestCollectionRepository requestCollectionRepository) {
+    public RequestCollectionService(RequestCollectionRepository requestCollectionRepository,
+                                    UserRepository userRepository) {
         this.requestCollectionRepository = requestCollectionRepository;
+        this.userRepository = userRepository;
     }
 
     public List<RequestCollection> getCollections(UUID userId) {
         return requestCollectionRepository.findAllByUserId(userId);
+    }
+
+    public CollectionResponse createCollection(CollectionRequest collectionRequest, UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "User not found"));
+
+        RequestCollection collection = requestCollectionRepository.save(new RequestCollection(
+                user,
+                collectionRequest.name()
+        ));
+
+        return new CollectionResponse(collection.getId(), collection.getName());
     }
 }
