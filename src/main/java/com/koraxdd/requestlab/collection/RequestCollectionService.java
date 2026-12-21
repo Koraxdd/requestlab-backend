@@ -54,4 +54,12 @@ public class RequestCollectionService {
 
         return new CollectionResponse(collection.getId(), collection.getName());
     }
+
+    @Transactional
+    public void deleteCollection(UUID collectionId, UUID userId) {
+        RequestCollection collection = requestCollectionRepository.findByIdAndUserId(collectionId, userId)
+                .orElseThrow(() -> new RequestExecutionException(HttpStatus.NOT_FOUND, "Collection not found"));
+
+        requestCollectionRepository.delete(collection);
+    }
 }

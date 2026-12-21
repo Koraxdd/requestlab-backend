@@ -38,12 +38,20 @@ public class RequestCollectionController {
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<?> renameCollection(@PathVariable UUID id,
-                                              @Valid @RequestBody CollectionRequest collectionRequest,
-                                              Authentication authentication) {
+    public ResponseEntity<CollectionResponse> renameCollection(@PathVariable UUID id,
+                                                               @Valid @RequestBody CollectionRequest collectionRequest,
+                                                               Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
         CollectionResponse collection = requestCollectionService.renameCollection(id, collectionRequest, userId);
 
         return ResponseEntity.ok(collection);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteCollection(@PathVariable UUID id, Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+        requestCollectionService.deleteCollection(id, userId);
+
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }
