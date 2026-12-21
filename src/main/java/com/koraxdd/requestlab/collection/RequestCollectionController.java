@@ -2,6 +2,7 @@ package com.koraxdd.requestlab.collection;
 
 import com.koraxdd.requestlab.collection.dto.CollectionRequest;
 import com.koraxdd.requestlab.collection.dto.CollectionResponse;
+import com.koraxdd.requestlab.request.dto.SavedRequestResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -53,5 +54,14 @@ public class RequestCollectionController {
         requestCollectionService.deleteCollection(id, userId);
 
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+    }
+
+    @GetMapping("/{id}/requests")
+    public ResponseEntity<List<SavedRequestResponse>> getSavedRequestsByCollection(@PathVariable UUID id,
+                                                                                   Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+        List<SavedRequestResponse> requests = requestCollectionService.getSavedRequestsByCollection(id, userId);
+
+        return ResponseEntity.ok(requests);
     }
 }

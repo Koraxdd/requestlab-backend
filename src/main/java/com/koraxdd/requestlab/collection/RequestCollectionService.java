@@ -3,6 +3,8 @@ package com.koraxdd.requestlab.collection;
 import com.koraxdd.requestlab.collection.dto.CollectionRequest;
 import com.koraxdd.requestlab.collection.dto.CollectionResponse;
 import com.koraxdd.requestlab.common.exception.RequestExecutionException;
+import com.koraxdd.requestlab.request.SavedRequestRepository;
+import com.koraxdd.requestlab.request.dto.SavedRequestResponse;
 import com.koraxdd.requestlab.user.User;
 import com.koraxdd.requestlab.user.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -16,11 +18,13 @@ import java.util.UUID;
 @Service
 public class RequestCollectionService {
     private final RequestCollectionRepository requestCollectionRepository;
+    private final SavedRequestRepository savedRequestRepository;
     private final UserRepository userRepository;
 
     public RequestCollectionService(RequestCollectionRepository requestCollectionRepository,
-                                    UserRepository userRepository) {
+                                    UserRepository userRepository, SavedRequestRepository savedRequestRepository) {
         this.requestCollectionRepository = requestCollectionRepository;
+        this.savedRequestRepository = savedRequestRepository;
         this.userRepository = userRepository;
     }
 
@@ -61,5 +65,21 @@ public class RequestCollectionService {
                 .orElseThrow(() -> new RequestExecutionException(HttpStatus.NOT_FOUND, "Collection not found"));
 
         requestCollectionRepository.delete(collection);
+    }
+
+    public List<SavedRequestResponse> getSavedRequestsByCollection(UUID collectionId, UUID userId) {
+        RequestCollection collection = requestCollectionRepository.findByIdAndUserId(collectionId, userId)
+                .orElseThrow(() -> new RequestExecutionException(HttpStatus.NOT_FOUND, "Collection not found"));
+
+        return savedRequestRepository.findByCollectionId(collection.getId()).stream()
+                .map(request -> new SavedRequestResponse(
+                        request.getId(),
+                        request.getCollection().getId(),
+                        request.getName(),
+                        request.getMethod(),
+                        request.getUrl(),
+                        request.getHeaders(),
+                        request.getBody()
+                )).toList();
     }
 }

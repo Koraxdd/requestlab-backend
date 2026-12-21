@@ -51,4 +51,32 @@ public class SavedRequest {
 
     protected SavedRequest() {
     }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public RequestCollection getCollection() {
+        return collection;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public RequestMethod getMethod() {
+        return method;
+    }
+
+    public String getUrl() {
+        return url;
+    }
+
+    public List<HeaderRow> getHeaders() {
+        return headers;
+    }
+
+    public String getBody() {
+        return body;
+    }
 }
