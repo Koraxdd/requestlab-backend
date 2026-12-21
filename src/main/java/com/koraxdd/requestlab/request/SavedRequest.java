@@ -1,0 +1,54 @@
+package com.koraxdd.requestlab.request;
+
+import com.koraxdd.requestlab.collection.RequestCollection;
+import com.koraxdd.requestlab.execute.enums.RequestMethod;
+import com.koraxdd.requestlab.request.dto.HeaderRow;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+@Entity
+@Table(name = "saved_requests")
+public class SavedRequest {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "collection_id", nullable = false)
+    private RequestCollection collection;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private RequestMethod method;
+
+    @Column(nullable = false)
+    private String url;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false)
+    private List<HeaderRow> headers;
+
+    @Column(columnDefinition = "text")
+    private String body;
+
+    public SavedRequest(RequestCollection collection, String name, RequestMethod method, String url,
+                        List<HeaderRow> headers, String body) {
+        this.collection = collection;
+        this.name = name;
+        this.method = method;
+        this.url = url;
+        this.headers = headers != null ? new ArrayList<>(headers) : new ArrayList<>();
+        this.body = body;
+    }
+
+    protected SavedRequest() {
+    }
+}
