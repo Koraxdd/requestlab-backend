@@ -36,6 +36,12 @@ public class SavedRequestService {
         return mapToResponse(request);
     }
 
+    @Transactional
+    public void deleteSavedRequest(UUID id, UUID userId) {
+        SavedRequest request = getSavedRequestByIdAndUserId(id, userId);
+        savedRequestRepository.delete(request);
+    }
+
     private SavedRequest getSavedRequestByIdAndUserId(UUID id, UUID userId) {
         return savedRequestRepository.findByIdAndCollectionUserId(id, userId)
                 .orElseThrow(() -> new RequestExecutionException(

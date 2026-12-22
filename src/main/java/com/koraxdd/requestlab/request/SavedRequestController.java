@@ -3,6 +3,7 @@ package com.koraxdd.requestlab.request;
 import com.koraxdd.requestlab.request.dto.SavedRequestRequest;
 import com.koraxdd.requestlab.request.dto.SavedRequestResponse;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -34,5 +35,13 @@ public class SavedRequestController {
         SavedRequestResponse request = savedRequestService.updateSavedRequest(id, savedRequestRequest, userId);
 
         return ResponseEntity.ok(request);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteSavedRequest(@PathVariable UUID id, Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+        savedRequestService.deleteSavedRequest(id, userId);
+
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }
