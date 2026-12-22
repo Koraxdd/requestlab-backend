@@ -1,12 +1,11 @@
 package com.koraxdd.requestlab.request;
 
+import com.koraxdd.requestlab.request.dto.SavedRequestRequest;
 import com.koraxdd.requestlab.request.dto.SavedRequestResponse;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
@@ -23,6 +22,16 @@ public class SavedRequestController {
     public ResponseEntity<SavedRequestResponse> getSavedRequest(@PathVariable UUID id, Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
         SavedRequestResponse request = savedRequestService.getSavedRequest(id, userId);
+
+        return ResponseEntity.ok(request);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<SavedRequestResponse> updateSavedRequest(@PathVariable UUID id,
+                                                                   @Valid @RequestBody SavedRequestRequest savedRequestRequest,
+                                                                   Authentication authentication) {
+        UUID userId = UUID.fromString(authentication.getName());
+        SavedRequestResponse request = savedRequestService.updateSavedRequest(id, savedRequestRequest, userId);
 
         return ResponseEntity.ok(request);
     }

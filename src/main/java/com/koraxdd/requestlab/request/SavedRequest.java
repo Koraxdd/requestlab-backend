@@ -79,4 +79,24 @@ public class SavedRequest {
     public String getBody() {
         return body;
     }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setMethod(RequestMethod method) {
+        this.method = method;
+    }
+
+    public void setUrl(String url) {
+        this.url = url;
+    }
+
+    public void setHeaders(List<HeaderRow> headers) {
+        this.headers = headers;
+    }
+
+    public void setBody(String body) {
+        this.body = body;
+    }
 }
