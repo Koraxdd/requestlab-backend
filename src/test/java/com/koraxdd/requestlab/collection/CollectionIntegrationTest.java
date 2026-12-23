@@ -173,4 +173,40 @@ public class CollectionIntegrationTest {
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("Collection not found"));
     }
+
+    @Test
+    void collection_deleteCollection_usersCantDeleteOthersCollections() throws Exception {
+        String body = """
+                {"name": "demo"}
+                """;
+
+        User user1 = userRepository.save(new User("Test", "test@test.com", passwordEncoder.encode("password123")));
+        String token1 = jwtService.generateToken(user1);
+
+        User user2 = userRepository.save(new User(
+                "Other Test",
+                "other@test.com",
+                passwordEncoder.encode("newpassword")
+        ));
+        String token2 = jwtService.generateToken(user2);
+
+        MvcResult result = mockMvc.perform(post("/api/v1/collections")
+                                                   .contentType(MediaType.APPLICATION_JSON)
+                                                   .content(body)
+                                                   .header("Authorization", "Bearer " + token1))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.name").value("demo"))
+                .andReturn();
+
+        String id = jsonMapper.readTree(result.getResponse().getContentAsString()).get("id").asString();
+
+        mockMvc.perform(delete("/api/v1/collections/" + id)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body)
+                                .header("Authorization", "Bearer " + token2))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Collection not found"));
+    }
 }
