@@ -64,13 +64,47 @@ public class CollectionIntegrationTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(body)
                                 .header("Authorization", "Bearer " + token))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.name").value("demo"));
 
         mockMvc.perform(get("/api/v1/collections")
                                 .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").exists())
-                .andExpect(jsonPath("$[0].name").exists());
+                .andExpect(jsonPath("$[0].name").value("demo"));
+    }
+
+    @Test
+    void collection_createAndList_usersOnlySeeTheirOwnCollections() throws Exception {
+        String body = """
+                {"name": "demo"}
+                """;
+
+        User user1 = userRepository.save(new User("Test", "test@test.com", passwordEncoder.encode("password123")));
+        String token1 = jwtService.generateToken(user1);
+
+        User user2 = userRepository.save(new User(
+                "Other Test",
+                "other@test.com",
+                passwordEncoder.encode("newpassword")
+        ));
+        String token2 = jwtService.generateToken(user2);
+
+        mockMvc.perform(post("/api/v1/collections")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body)
+                                .header("Authorization", "Bearer " + token1))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.name").value("demo"));
+
+        mockMvc.perform(get("/api/v1/collections")
+                                .header("Authorization", "Bearer " + token2))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 }
