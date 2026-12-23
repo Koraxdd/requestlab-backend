@@ -66,7 +66,7 @@ public class RequestIntegrationTest {
                 {"name": "testing","method": "POST","url": "http://localhost:8080/api/v1/collections","headers": [],"body": null}
                 """;
 
-        User user = userRepository.save(new User("Test", "test@test.com", passwordEncoder.encode("password123")));
+        User user = createUser("Test", "test@test.com", "password123");
         String token = jwtService.generateToken(user);
 
         MvcResult collectionResult = mockMvc.perform(post("/api/v1/collections")
@@ -99,8 +99,6 @@ public class RequestIntegrationTest {
         String requestId = jsonMapper.readTree(requestResult.getResponse().getContentAsString()).get("id").asString();
 
         mockMvc.perform(get("/api/v1/requests/" + requestId)
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(requestBody)
                                 .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(requestId))
@@ -123,14 +121,10 @@ public class RequestIntegrationTest {
                 {"name": "testing","method": "POST","url": "http://localhost:8080/api/v1/collections","headers": [],"body": null}
                 """;
 
-        User user1 = userRepository.save(new User("Test", "test@test.com", passwordEncoder.encode("password123")));
+        User user1 = createUser("Test", "test@test.com", "password123");
         String token1 = jwtService.generateToken(user1);
 
-        User user2 = userRepository.save(new User(
-                "Other Test",
-                "other@test.com",
-                passwordEncoder.encode("newpassword")
-        ));
+        User user2 = createUser("Other Test", "other@test.com", "newpassword");
         String token2 = jwtService.generateToken(user2);
 
         MvcResult collectionResult = mockMvc.perform(post("/api/v1/collections")
@@ -152,5 +146,61 @@ public class RequestIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("Collection not found"));
+    }
+
+    @Test
+    void request_read_usersCanOnlyReadTheirOwnRequests() throws Exception {
+        String collectionBody = """
+                {"name": "demo"}
+                """;
+
+        String requestBody = """
+                {"name": "testing","method": "POST","url": "http://localhost:8080/api/v1/collections","headers": [],"body": null}
+                """;
+
+        User user1 = createUser("Test", "test@test.com", "password123");
+        String token1 = jwtService.generateToken(user1);
+
+        User user2 = createUser("Other Test", "other@test.com", "newpassword");
+        String token2 = jwtService.generateToken(user2);
+
+        MvcResult collectionResult = mockMvc.perform(post("/api/v1/collections")
+                                                             .contentType(MediaType.APPLICATION_JSON)
+                                                             .content(collectionBody)
+                                                             .header("Authorization", "Bearer " + token1))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.name").value("demo"))
+                .andReturn();
+
+        String collectionId = jsonMapper.readTree(collectionResult.getResponse().getContentAsString()).get("id")
+                .asString();
+
+        MvcResult requestResult = mockMvc.perform(post("/api/v1/collections/" + collectionId + "/requests")
+                                                          .contentType(MediaType.APPLICATION_JSON)
+                                                          .content(requestBody)
+                                                          .header("Authorization", "Bearer " + token1))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.collectionId").value(collectionId))
+                .andExpect(jsonPath("$.name").value("testing"))
+                .andExpect(jsonPath("$.method").value("POST"))
+                .andExpect(jsonPath("$.url").value("http://localhost:8080/api/v1/collections"))
+                .andExpect(jsonPath("$.headers").isArray())
+                .andExpect(jsonPath("$.headers.length()").value(0))
+                .andExpect(jsonPath("$.body").isEmpty())
+                .andReturn();
+
+        String requestId = jsonMapper.readTree(requestResult.getResponse().getContentAsString()).get("id").asString();
+
+        mockMvc.perform(get("/api/v1/requests/" + requestId)
+                                .header("Authorization", "Bearer " + token2))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Request not found"));
+    }
+
+    private User createUser(String name, String email, String password) {
+        return userRepository.save(new User(name, email, passwordEncoder.encode(password)));
     }
 }
