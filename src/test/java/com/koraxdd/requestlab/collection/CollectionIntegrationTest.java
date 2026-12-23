@@ -107,4 +107,30 @@ public class CollectionIntegrationTest {
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$.length()").value(0));
     }
+
+    @Test
+    void collection_duplicateNames_returns409() throws Exception {
+        String body = """
+                {"name": "demo"}
+                """;
+
+        User user = userRepository.save(new User("Test", "test@test.com", passwordEncoder.encode("password123")));
+        String token = jwtService.generateToken(user);
+
+        mockMvc.perform(post("/api/v1/collections")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body)
+                                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.name").value("demo"));
+
+        mockMvc.perform(post("/api/v1/collections")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body)
+                                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").value("Collection with that name already exists"));
+    }
 }
