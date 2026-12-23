@@ -112,4 +112,45 @@ public class RequestIntegrationTest {
                 .andExpect(jsonPath("$.headers.length()").value(0))
                 .andExpect(jsonPath("$.body").isEmpty());
     }
+
+    @Test
+    void request_save_usersCanOnlySaveIntoTheirCollection() throws Exception {
+        String collectionBody = """
+                {"name": "demo"}
+                """;
+
+        String requestBody = """
+                {"name": "testing","method": "POST","url": "http://localhost:8080/api/v1/collections","headers": [],"body": null}
+                """;
+
+        User user1 = userRepository.save(new User("Test", "test@test.com", passwordEncoder.encode("password123")));
+        String token1 = jwtService.generateToken(user1);
+
+        User user2 = userRepository.save(new User(
+                "Other Test",
+                "other@test.com",
+                passwordEncoder.encode("newpassword")
+        ));
+        String token2 = jwtService.generateToken(user2);
+
+        MvcResult collectionResult = mockMvc.perform(post("/api/v1/collections")
+                                                             .contentType(MediaType.APPLICATION_JSON)
+                                                             .content(collectionBody)
+                                                             .header("Authorization", "Bearer " + token1))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.name").value("demo"))
+                .andReturn();
+
+        String collectionId = jsonMapper.readTree(collectionResult.getResponse().getContentAsString()).get("id")
+                .asString();
+
+        mockMvc.perform(post("/api/v1/collections/" + collectionId + "/requests")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(requestBody)
+                                .header("Authorization", "Bearer " + token2))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Collection not found"));
+    }
 }
