@@ -333,6 +333,59 @@ public class RequestIntegrationTest {
                 .andExpect(jsonPath("$.body").isEmpty());
     }
 
+    @Test
+    void request_delete_deletingCollectionDeletesAllItsRequests() throws Exception {
+        String collectionBody = """
+                {"name": "demo"}
+                """;
+
+        String requestBody = """
+                {"name": "testing","method": "POST","url": "http://localhost:8080/api/v1/collections","headers": [],"body": null}
+                """;
+
+        User user = createUser("Test", "test@test.com", "password123");
+        String token = jwtService.generateToken(user);
+
+        MvcResult collectionResult = mockMvc.perform(post("/api/v1/collections")
+                                                             .contentType(MediaType.APPLICATION_JSON)
+                                                             .content(collectionBody)
+                                                             .header("Authorization", "Bearer " + token))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.name").value("demo"))
+                .andReturn();
+
+        String collectionId = jsonMapper.readTree(collectionResult.getResponse().getContentAsString()).get("id")
+                .asString();
+
+        MvcResult requestResult = mockMvc.perform(post("/api/v1/collections/" + collectionId + "/requests")
+                                                          .contentType(MediaType.APPLICATION_JSON)
+                                                          .content(requestBody)
+                                                          .header("Authorization", "Bearer " + token))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.collectionId").value(collectionId))
+                .andExpect(jsonPath("$.name").value("testing"))
+                .andExpect(jsonPath("$.method").value("POST"))
+                .andExpect(jsonPath("$.url").value("http://localhost:8080/api/v1/collections"))
+                .andExpect(jsonPath("$.headers").isArray())
+                .andExpect(jsonPath("$.headers.length()").value(0))
+                .andExpect(jsonPath("$.body").isEmpty())
+                .andReturn();
+
+        String requestId = jsonMapper.readTree(requestResult.getResponse().getContentAsString()).get("id").asString();
+
+        mockMvc.perform(delete("/api/v1/collections/" + collectionId)
+                                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/requests/" + requestId)
+                                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Request not found"));
+    }
+
     private User createUser(String name, String email, String password) {
         return userRepository.save(new User(name, email, passwordEncoder.encode(password)));
     }
