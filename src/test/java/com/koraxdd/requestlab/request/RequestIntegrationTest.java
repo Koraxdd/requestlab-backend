@@ -1,0 +1,115 @@
+package com.koraxdd.requestlab.request;
+
+import com.koraxdd.requestlab.security.JwtService;
+import com.koraxdd.requestlab.security.RefreshTokenRepository;
+import com.koraxdd.requestlab.user.User;
+import com.koraxdd.requestlab.user.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.json.JsonMapper;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Testcontainers
+public class RequestIntegrationTest {
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16");
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @Autowired
+    UserRepository userRepository;
+
+    @Autowired
+    PasswordEncoder passwordEncoder;
+
+    @Autowired
+    RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
+    JwtService jwtService;
+
+    @Autowired
+    JsonMapper jsonMapper;
+
+    @BeforeEach
+    void cleanDatabase() {
+        userRepository.deleteAll();
+        refreshTokenRepository.deleteAll();
+    }
+
+    @Test
+    void request_saveAndList_savesNewRequestAndReadsBack() throws Exception {
+        String collectionBody = """
+                {"name": "demo"}
+                """;
+
+        String requestBody = """
+                {"name": "testing","method": "POST","url": "http://localhost:8080/api/v1/collections","headers": [],"body": null}
+                """;
+
+        User user = userRepository.save(new User("Test", "test@test.com", passwordEncoder.encode("password123")));
+        String token = jwtService.generateToken(user);
+
+        MvcResult collectionResult = mockMvc.perform(post("/api/v1/collections")
+                                                             .contentType(MediaType.APPLICATION_JSON)
+                                                             .content(collectionBody)
+                                                             .header("Authorization", "Bearer " + token))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.name").value("demo"))
+                .andReturn();
+
+        String collectionId = jsonMapper.readTree(collectionResult.getResponse().getContentAsString()).get("id")
+                .asString();
+
+        MvcResult requestResult = mockMvc.perform(post("/api/v1/collections/" + collectionId + "/requests")
+                                                          .contentType(MediaType.APPLICATION_JSON)
+                                                          .content(requestBody)
+                                                          .header("Authorization", "Bearer " + token))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.collectionId").value(collectionId))
+                .andExpect(jsonPath("$.name").value("testing"))
+                .andExpect(jsonPath("$.method").value("POST"))
+                .andExpect(jsonPath("$.url").value("http://localhost:8080/api/v1/collections"))
+                .andExpect(jsonPath("$.headers").isArray())
+                .andExpect(jsonPath("$.headers.length()").value(0))
+                .andExpect(jsonPath("$.body").isEmpty())
+                .andReturn();
+
+        String requestId = jsonMapper.readTree(requestResult.getResponse().getContentAsString()).get("id").asString();
+
+        mockMvc.perform(get("/api/v1/requests/" + requestId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(requestBody)
+                                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(requestId))
+                .andExpect(jsonPath("$.collectionId").value(collectionId))
+                .andExpect(jsonPath("$.name").value("testing"))
+                .andExpect(jsonPath("$.method").value("POST"))
+                .andExpect(jsonPath("$.url").value("http://localhost:8080/api/v1/collections"))
+                .andExpect(jsonPath("$.headers").isArray())
+                .andExpect(jsonPath("$.headers.length()").value(0))
+                .andExpect(jsonPath("$.body").isEmpty());
+    }
+}
